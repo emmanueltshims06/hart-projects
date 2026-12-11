@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import HartChat from "./components/HartChat";
 
 export default function Home() {
   const [showIntro, setShowIntro] = useState(true);
@@ -215,7 +216,7 @@ export default function Home() {
       </nav>
 
       {/* CONTENU PRINCIPAL */}
-      <main className="max-w-6xl mx-auto px-8 py-16 relative z-10 min-h-[75vh]">
+      <div className="max-w-6xl mx-auto px-8 py-16 relative z-10 min-h-[75vh]">
         
         {/* ONGLET ACCUEIL */}
         {activeTab === "accueil" && (
@@ -433,11 +434,14 @@ export default function Home() {
           </div>
         )}
 
-      </main>
+      </div>
 
       <footer className="border-t border-zinc-900/80 py-8 text-center text-xs text-zinc-600 relative z-10">
         © 2026 HART PROJECTS.
       </footer>
+
+      {/* Intégration de la bulle de chat flottante */}
+      <HartChat />
 
       <style jsx global>{`
         @keyframes fadeInScale {
