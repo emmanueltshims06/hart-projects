@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       process.env.EMAIL_FROM || "Notification Hart Projects <onboarding@resend.dev>";
     const toAddress = process.env.EMAIL_TO || "emmanueltshim06@gmail.com";
 
-    const data = await resend.emails.send({
+    const { data: sendData, error: sendError } = await resend.emails.send({
       from: fromAddress,
       to: toAddress,
       replyTo: rawEmail,
@@ -122,7 +122,15 @@ export async function POST(request: Request) {
       `,
     });
 
-    return NextResponse.json({ success: true, data });
+    if (sendError) {
+      console.error("Erreur Resend API:", sendError);
+      return NextResponse.json(
+        { error: "Une erreur est survenue lors de l'envoi du message." },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json({ success: true, data: sendData });
   } catch (error: unknown) {
     console.error("Erreur Resend API:", error);
     return NextResponse.json(
