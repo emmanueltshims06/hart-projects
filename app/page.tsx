@@ -13,7 +13,6 @@ interface ServiceDetail {
   shortDesc: string;
   tagline: string;
   overview: string;
-  imageUrl: string; // Nouvelle propriété pour l'image
   deliverables: string[];
   stack: string[];
   useCases: string[];
@@ -30,7 +29,6 @@ const SERVICES_DATA: ServiceDetail[] = [
     tagline: "Plateformes web modernes, rapides, sécurisées et orientées conversion.",
     overview:
       "Conception intégrale d'applications web et de sites vitrines ou métiers haute performance. Chaque interface est pensée sur mesure pour offrir une expérience fluide sur ordinateur comme sur mobile, avec une architecture back-end robuste et évolutive.",
-    imageUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80", // Optionnel de secours, ou ton illustration
     deliverables: [
       "Interface responsive sur mesure (mobile, tablette, ordinateur)",
       "Architecture Full-Stack Next.js / React avec routes API sécurisées",
@@ -58,7 +56,6 @@ const SERVICES_DATA: ServiceDetail[] = [
     tagline: "Automatisation, calcul haute performance et logique système sur mesure.",
     overview:
       "Développement de programmes, scripts d'automatisation et moteurs algorithmiques en Python ou en C. Idéal pour éliminer les tâches répétitives, manipuler des volumes de données ou concevoir des briques logicielles rapides et fiables.",
-    imageUrl: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80",
     deliverables: [
       "Code source propre, structuré, commenté et maintenable",
       "Scripts d'automatisation, de traitement de fichiers ou d'extraction de données",
@@ -86,7 +83,6 @@ const SERVICES_DATA: ServiceDetail[] = [
     tagline: "Vision stratégique, choix d'architecture et feuille de route avant lancement.",
     overview:
       "Accompagnement complet en amont de votre projet pour transformer une idée brute en plan d'exécution concret. Nous évaluons la faisabilité technique, sélectionnons les meilleures technologies et structurons les étapes de développement.",
-    imageUrl: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1200&q=80",
     deliverables: [
       "Dossier d'architecture logicielle et recommandations technologiques",
       "Découpage fonctionnel détaillé (MVP vs évolutions futures)",
@@ -107,11 +103,11 @@ const SERVICES_DATA: ServiceDetail[] = [
   },
 ];
 
-// Mapper les illustrations générées
+// Illustrations actives pour chaque module (remplaçables par vos propres fichiers dans /public)
 const ILLUSTRATIONS: Record<ServiceId, string> = {
-  web: "0xjpgx163e4e.jpg",
-  script: "7xjpgx3e54f7.jpg",
-  etude: "_v7Cq2vVZMF6VDPf.jpg",
+  web: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80",
+  script: "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80",
+  etude: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1200&q=80",
 };
 
 export default function Home() {
