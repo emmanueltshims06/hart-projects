@@ -9,7 +9,6 @@ interface Message {
 
 export default function HartChat() {
   const [isOpen, setIsOpen] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'model',
@@ -20,7 +19,7 @@ export default function HartChat() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Gestion du glisser-déposer (desktop) pour déplacer ou fermer la bulle
+  // Gestion du glisser-déposer (desktop) pour déplacer la bulle ou la fenêtre
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number }>({
@@ -48,11 +47,6 @@ export default function HartChat() {
       x: dragRef.current.posX + deltaX,
       y: dragRef.current.posY + deltaY,
     });
-
-    if (deltaY > 150) {
-      setIsDismissed(true);
-      setIsDragging(false);
-    }
   };
 
   const handleMouseUp = () => {
@@ -103,8 +97,6 @@ export default function HartChat() {
     }
   };
 
-  if (isDismissed) return null;
-
   return (
     <div
       className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-50 select-none max-w-[calc(100vw-1.5rem)]"
@@ -126,21 +118,13 @@ export default function HartChat() {
                 HART — Concierge
               </span>
             </div>
-            <div className="flex items-center space-x-1.5 sm:space-x-2 shrink-0">
+            <div className="flex items-center shrink-0">
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                className="text-neutral-300 hover:text-white text-xs px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800"
+                className="text-neutral-300 hover:text-white text-xs px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 cursor-pointer"
               >
                 Réduire
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsDismissed(true)}
-                className="text-neutral-400 hover:text-red-400 text-xs px-2 py-1"
-                title="Fermer la bulle"
-              >
-                ✕
               </button>
             </div>
           </div>
@@ -187,7 +171,7 @@ export default function HartChat() {
             <button
               type="submit"
               disabled={loading}
-              className="bg-white text-black px-3.5 sm:px-4 py-2 rounded-xl font-medium text-sm hover:bg-neutral-200 transition-colors disabled:opacity-50 shrink-0"
+              className="bg-white text-black px-3.5 sm:px-4 py-2 rounded-xl font-medium text-sm hover:bg-neutral-200 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
             >
               Envoyer
             </button>
