@@ -139,9 +139,9 @@ export default function Home() {
         <div className="absolute top-[-25%] left-[55%] w-[2.5px] h-[90vh] bg-gradient-to-b from-transparent via-pink-400/90 to-blue-400/80 rotate-[25deg] animate-[ultraSmoothStar_5s_infinite_1.5s]" />
         <div className="absolute top-[-25%] left-[85%] w-[2px] h-[75vh] bg-gradient-to-b from-transparent via-purple-400/80 to-transparent rotate-[25deg] animate-[ultraSmoothStar_9s_infinite_3s]" />
       </div>
-      <div className="relative z-10 flex flex-col items-center space-y-6">
-        <HartLogo className="w-16 h-16 animate-pulse" />
-        <div className="text-xs uppercase tracking-[0.3em] font-mono text-indigo-300 animate-pulse">
+      <div className="relative z-10 flex flex-col items-center space-y-6 px-4 text-center">
+        <HartLogo className="w-14 h-14 sm:w-16 sm:h-16 animate-pulse" />
+        <div className="text-[11px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] font-mono text-indigo-300 animate-pulse">
           {loadingText}
         </div>
       </div>
@@ -149,7 +149,7 @@ export default function Home() {
   );
 
   return (
-    <main className="min-h-screen bg-[#0b0b0b] text-zinc-100 font-sans selection:bg-pink-500 selection:text-white relative overflow-x-hidden">
+    <main className="min-h-dvh bg-[#0b0b0b] text-zinc-100 font-sans selection:bg-pink-500 selection:text-white relative overflow-x-hidden">
       <TransitionOverlay />
 
       {/* Étoiles filantes en arrière-plan */}
@@ -162,30 +162,30 @@ export default function Home() {
 
       {/* INTRO CINÉMATIQUE */}
       {showIntro && (
-        <div className="fixed inset-0 z-50 bg-[#0b0b0b] backdrop-blur-2xl flex flex-col items-center justify-center p-6">
-          <div className="space-y-6 max-w-xl flex flex-col items-center text-center">
-            <div className="relative p-6">
+        <div className="fixed inset-0 z-50 bg-[#0b0b0b] backdrop-blur-2xl flex flex-col items-center justify-center p-4 sm:p-6">
+          <div className="space-y-5 sm:space-y-6 max-w-xl w-full flex flex-col items-center text-center">
+            <div className="relative p-4 sm:p-6">
               <div className="absolute inset-0 bg-indigo-500/20 rounded-full blur-3xl animate-pulse" />
               <div className="relative hover:scale-110 transition-transform duration-500">
-                <HartLogo className="w-28 h-28 md:w-36 md:h-36 drop-shadow-[0_0_30px_rgba(99,102,241,0.7)]" />
+                <HartLogo className="w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 drop-shadow-[0_0_30px_rgba(99,102,241,0.7)]" />
               </div>
             </div>
 
-            <span className="text-xs uppercase tracking-[0.4em] text-indigo-400 font-bold animate-pulse">
+            <span className="text-[10px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.4em] text-indigo-400 font-bold animate-pulse">
               System Interface & Platform
             </span>
 
-            <h1 className="text-5xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-200 to-indigo-400 uppercase tracking-tight">
+            <h1 className="text-3xl sm:text-5xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-indigo-200 to-indigo-400 uppercase tracking-tight break-words">
               HART PROJECTS
             </h1>
 
-            <p className="text-slate-400 text-sm md:text-base tracking-wide max-w-md">
+            <p className="text-slate-400 text-xs sm:text-sm md:text-base tracking-wide max-w-md">
               Ingénierie, Développement Logiciel
             </p>
 
             <button
               onClick={() => navigateTo("accueil", false)}
-              className="mt-6 px-8 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(79,70,229,0.5)] flex items-center gap-3 text-sm group"
+              className="mt-4 sm:mt-6 px-6 sm:px-8 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(79,70,229,0.5)] flex items-center gap-3 text-xs sm:text-sm group"
             >
               Initialiser l'interface &rarr;
             </button>
@@ -194,44 +194,44 @@ export default function Home() {
       )}
 
       {/* NAVIGATION SUPÉRIEURE */}
-      <nav className="sticky top-0 z-40 backdrop-blur-md bg-[#0b0b0b]/90 border-b border-zinc-800/50 px-8 py-4">
-        <div className="max-w-6xl mx-auto flex justify-between items-center">
-          <button onClick={() => navigateTo("accueil", false)} className="flex items-center gap-3 group text-left cursor-pointer">
-            <HartLogo className="w-8 h-8" />
+      <nav className="sticky top-0 z-40 backdrop-blur-md bg-[#0b0b0b]/90 border-b border-zinc-800/50 px-4 sm:px-8 py-3 sm:py-4">
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2.5 sm:gap-4">
+          <button onClick={() => navigateTo("accueil", false)} className="flex items-center gap-2.5 sm:gap-3 group text-left cursor-pointer shrink-0">
+            <HartLogo className="w-7 h-7 sm:w-8 sm:h-8 shrink-0" />
             <div>
               <span className="text-xs font-semibold tracking-tight text-white block">HART PROJECTS</span>
               <span className="text-[9px] text-zinc-500 block">NOYAU V1.0</span>
             </div>
           </button>
 
-          <div className="flex space-x-8 text-xs font-medium tracking-wide">
-            <button onClick={() => navigateTo("accueil", true)} className="text-zinc-400 hover:text-white transition flex items-center gap-1.5 cursor-pointer">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 sm:gap-x-8 text-[11px] sm:text-xs font-medium tracking-wide">
+            <button onClick={() => navigateTo("accueil", true)} className="text-zinc-400 hover:text-white transition flex items-center gap-1 cursor-pointer whitespace-nowrap">
               &larr; Intro
             </button>
-            <button onClick={() => navigateTo("accueil", false)} className={`transition cursor-pointer ${activeTab === "accueil" ? "text-white font-bold" : "text-zinc-400 hover:text-white"}`}>Accueil</button>
-            <button onClick={() => navigateTo("services", false)} className={`transition cursor-pointer ${activeTab === "services" ? "text-white font-bold" : "text-zinc-400 hover:text-white"}`}>Services</button>
-            <button onClick={() => navigateTo("about", false)} className={`transition cursor-pointer ${activeTab === "about" ? "text-white font-bold" : "text-zinc-400 hover:text-white"}`}>À Propos & Contact</button>
+            <button onClick={() => navigateTo("accueil", false)} className={`transition cursor-pointer whitespace-nowrap ${activeTab === "accueil" ? "text-white font-bold" : "text-zinc-400 hover:text-white"}`}>Accueil</button>
+            <button onClick={() => navigateTo("services", false)} className={`transition cursor-pointer whitespace-nowrap ${activeTab === "services" ? "text-white font-bold" : "text-zinc-400 hover:text-white"}`}>Services</button>
+            <button onClick={() => navigateTo("about", false)} className={`transition cursor-pointer whitespace-nowrap ${activeTab === "about" ? "text-white font-bold" : "text-zinc-400 hover:text-white"}`}>À Propos & Contact</button>
           </div>
         </div>
       </nav>
 
       {/* CONTENU PRINCIPAL */}
-      <div className="max-w-6xl mx-auto px-8 py-16 relative z-10 min-h-[75vh]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 sm:py-16 relative z-10 min-h-[75vh]">
         
         {/* ONGLET ACCUEIL */}
         {activeTab === "accueil" && (
-          <div className="space-y-12 animate-fadeInScale">
-            <div className="max-w-3xl space-y-6">
+          <div className="space-y-8 sm:space-y-12 animate-fadeInScale">
+            <div className="max-w-3xl space-y-4 sm:space-y-6">
               <span className="inline-block px-3 py-1 rounded-full text-[10px] font-bold text-indigo-300 border border-indigo-900/60 bg-indigo-950/60">
                 Hart Projects v1.0
               </span>
-              <h2 className="text-4xl md:text-5xl font-bold text-white leading-tight tracking-tight">
+              <h2 className="text-2xl sm:text-4xl md:text-5xl font-bold text-white leading-tight tracking-tight">
                 Architecture Logicielle & Solutions Sur Mesure
               </h2>
-              <p className="text-zinc-400 text-base leading-relaxed">
+              <p className="text-zinc-400 text-sm sm:text-base leading-relaxed">
                 Organisation dirigée par le Maître (Emmanuel Solomo) et orchestrée par Hart. Explorez nos modules techniques et formalisez vos besoins.
               </p>
-              <button onClick={() => navigateTo("services", false)} className="inline-flex items-center justify-center px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-lg shadow-indigo-600/20">
+              <button onClick={() => navigateTo("services", false)} className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-indigo-600/20">
                 Accéder aux Services &rarr;
               </button>
             </div>
@@ -240,33 +240,33 @@ export default function Home() {
 
         {/* ONGLET SERVICES */}
         {activeTab === "services" && (
-          <div className="space-y-12 animate-fadeInScale">
+          <div className="space-y-8 sm:space-y-12 animate-fadeInScale">
             <div className="max-w-2xl">
-              <h2 className="text-3xl font-bold text-white mb-3">Services et conciergerie Hart</h2>
-              <p className="text-zinc-400 text-sm">Hart est à votre disposition pour formaliser vos besoins avant examen par le Maître.</p>
+              <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2 sm:mb-3">Services et conciergerie Hart</h2>
+              <p className="text-zinc-400 text-xs sm:text-sm">Hart est à votre disposition pour formaliser vos besoins avant examen par le Maître.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-base font-bold text-white mb-2">01. Sur-Mesure Web</h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
+                <h3 className="text-sm sm:text-base font-bold text-white mb-2">01. Sur-Mesure Web</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">Conception d'une application ou d'un site complet.</p>
-                <span className="text-xs font-semibold text-indigo-400">Module Actif</span>
+                <span className="text-xs font-semibold text-indigo-400 block">Module Actif</span>
               </div>
-              <div className="p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-base font-bold text-white mb-2">02. Script Python / C</h3>
+              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
+                <h3 className="text-sm sm:text-base font-bold text-white mb-2">02. Script Python / C</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">Développement de scripts et structures algorithmiques.</p>
-                <span className="text-xs font-semibold text-indigo-400">Module Actif</span>
+                <span className="text-xs font-semibold text-indigo-400 block">Module Actif</span>
               </div>
-              <div className="p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-base font-bold text-white mb-2">03. Étude Globale</h3>
+              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
+                <h3 className="text-sm sm:text-base font-bold text-white mb-2">03. Étude Globale</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">Analyse complète de faisabilité technique.</p>
-                <span className="text-xs font-semibold text-indigo-400">Module Actif</span>
+                <span className="text-xs font-semibold text-indigo-400 block">Module Actif</span>
               </div>
             </div>
 
             {/* Formulaire de Conciergerie Hart */}
-            <div className="p-8 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-6">
-              <h3 className="text-lg font-bold text-white">Soumettre un projet à la Conciergerie Hart</h3>
+            <div className="p-5 sm:p-8 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-5 sm:space-y-6">
+              <h3 className="text-base sm:text-lg font-bold text-white">Soumettre un projet à la Conciergerie Hart</h3>
               <p className="text-xs text-zinc-400">Renseignez vos spécifications ci-dessous. Hart se chargera de structurer votre demande pour transmission.</p>
 
               {serviceSubmitted ? (
@@ -284,7 +284,7 @@ export default function Home() {
                         value={serviceForm.name}
                         onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
                         placeholder="Ex: John Doe"
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                       />
                     </div>
                     <div>
@@ -295,7 +295,7 @@ export default function Home() {
                         value={serviceForm.email}
                         onChange={(e) => setServiceForm({ ...serviceForm, email: e.target.value })}
                         placeholder="john@example.com"
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                       />
                     </div>
                   </div>
@@ -305,7 +305,7 @@ export default function Home() {
                     <select
                       value={serviceForm.projectType}
                       onChange={(e) => setServiceForm({ ...serviceForm, projectType: e.target.value })}
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                     >
                       <option value="Sur-Mesure Web">Sur-Mesure Web</option>
                       <option value="Script Python / C">Script Python / C</option>
@@ -321,13 +321,13 @@ export default function Home() {
                       value={serviceForm.message}
                       onChange={(e) => setServiceForm({ ...serviceForm, message: e.target.value })}
                       placeholder="Détaillez votre vision technique..."
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 sm:p-4 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition shadow-lg shadow-indigo-600/20"
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-indigo-600/20"
                   >
                     Transmettre à Hart &rarr;
                   </button>
@@ -339,23 +339,23 @@ export default function Home() {
 
         {/* ONGLET ABOUT & CONTACT */}
         {activeTab === "about" && (
-          <div className="max-w-4xl space-y-12 animate-fadeInScale">
-            <div className="space-y-4">
-              <h2 className="text-3xl font-bold text-white">À propos de HART PROJECTS</h2>
-              <p className="text-zinc-400 text-sm leading-relaxed">
+          <div className="max-w-4xl space-y-8 sm:space-y-12 animate-fadeInScale">
+            <div className="space-y-3 sm:space-y-4">
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">À propos de HART PROJECTS</h2>
+              <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed">
                 Fondé et dirigé par <strong className="text-white">Emmanuel Solomo</strong> (le Maître), Hart Projects fusionne l'ingénierie logicielle avancée et l'assistance intelligente.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-base font-bold text-white">Emmanuel Solomo (Le Maître)</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
+                <h3 className="text-sm sm:text-base font-bold text-white">Emmanuel Solomo (Le Maître)</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Architecte principal et visionnaire, Emmanuel conçoit la structure globale des projets, supervise les choix technologiques de pointe.
                 </p>
               </div>
-              <div className="p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-base font-bold text-white">L'Intelligence Hart</h3>
+              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
+                <h3 className="text-sm sm:text-base font-bold text-white">L'Intelligence Hart</h3>
                 <p className="text-xs text-zinc-400 leading-relaxed">
                   Système d'assistance et d'orchestration intégré. Hart gère l'interface interactive, formalise les besoins des utilisateurs et fait le pont.
                 </p>
@@ -363,8 +363,8 @@ export default function Home() {
             </div>
 
             {/* Formulaire de Contact Direct */}
-            <div className="p-8 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-6">
-              <h3 className="text-lg font-bold text-white">Canaux de Contact & Messages Directs</h3>
+            <div className="p-5 sm:p-8 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-5 sm:space-y-6">
+              <h3 className="text-base sm:text-lg font-bold text-white">Canaux de Contact & Messages Directs</h3>
               <p className="text-xs text-zinc-400">Pour toute collaboration ou prise de contact directe avec Emmanuel Solomo et l'équipe Hart :</p>
 
               {contactSubmitted ? (
@@ -382,7 +382,7 @@ export default function Home() {
                         value={contactForm.name}
                         onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
                         placeholder="Nom complet"
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                       />
                     </div>
                     <div>
@@ -393,7 +393,7 @@ export default function Home() {
                         value={contactForm.email}
                         onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
                         placeholder="votre@email.com"
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                       />
                     </div>
                   </div>
@@ -406,7 +406,7 @@ export default function Home() {
                       value={contactForm.subject}
                       onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
                       placeholder="Objet du message"
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                     />
                   </div>
 
@@ -418,13 +418,13 @@ export default function Home() {
                       value={contactForm.message}
                       onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
                       placeholder="Votre message..."
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 text-xs text-white focus:outline-none focus:border-indigo-500"
+                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 sm:p-4 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                     />
                   </div>
 
                   <button
                     type="submit"
-                    className="px-6 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition tracking-wide"
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs sm:text-sm transition tracking-wide"
                   >
                     Envoyer au Maître &rarr;
                   </button>
@@ -436,7 +436,7 @@ export default function Home() {
 
       </div>
 
-      <footer className="border-t border-zinc-900/80 py-8 text-center text-xs text-zinc-600 relative z-10">
+      <footer className="border-t border-zinc-900/80 py-6 sm:py-8 px-4 text-center text-xs text-zinc-600 relative z-10">
         © 2026 HART PROJECTS.
       </footer>
 
