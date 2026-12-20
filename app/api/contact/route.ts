@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
+import { saveLead, type Lead } from "@/lib/redis";
 
 const MAX_SHORT_FIELD_LENGTH = 200;
 const MAX_MESSAGE_LENGTH = 3000;
@@ -42,6 +43,79 @@ function stripLineBreaks(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
 
+async function generateAiInsights(data: {
+  name: string;
+  service?: string;
+  budget?: string;
+  message: string;
+}): Promise<{ aiSummary: string; aiDraftReply: string }> {
+  const fallback = {
+    aiSummary: `Demande de ${data.name}${data.service ? ` (${data.service})` : ""} : ${data.message.slice(0, 120)}${data.message.length > 120 ? "..." : ""}`,
+    aiDraftReply: `Bonjour ${data.name},\n\nMerci pour votre message concernant ${data.service || "votre projet"}. J'ai bien pris connaissance de votre demande et je reviens vers vous très rapidement avec une proposition adaptée.\n\nCordialement,\nEmmanuel — Hart Projects`,
+  };
+
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return fallback;
+
+  try {
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        temperature: 0.4,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              "Tu es l’assistant concierge d’Emmanuel (Hart Projects, agence web & digitale). Réponds uniquement en JSON valide avec exactement deux clés : \"aiSummary\" (résumé ultra-concis du besoin client en 1 phrase) et \"aiDraftReply\" (brouillon de réponse professionnelle, chaleureuse et prête à envoyer au client en français, signée Emmanuel — Hart Projects).",
+          },
+          {
+            role: "user",
+            content: `Client: ${data.name}\nService: ${data.service || "Non précisé"}\nBudget: ${data.budget || "Non précisé"}\nMessage: ${data.message}`,
+          },
+        ],
+      }),
+    });
+
+    if (!res.ok) return fallback;
+    const json = await res.json();
+    const content = json.choices?.[0]?.message?.content;
+    if (!content) return fallback;
+
+    const parsed = JSON.parse(content);
+    return {
+      aiSummary: typeof parsed.aiSummary === "string" && parsed.aiSummary.trim() ? parsed.aiSummary.trim() : fallback.aiSummary,
+      aiDraftReply: typeof parsed.aiDraftReply === "string" && parsed.aiDraftReply.trim() ? parsed.aiDraftReply.trim() : fallback.aiDraftReply,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+async function sendNtfyAlert(lead: Lead): Promise<void> {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic) return;
+
+  try {
+    await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+      method: "POST",
+      headers: {
+        Title: `Nouveau lead : ${lead.name}`,
+        Priority: "high",
+        Tags: "briefcase,sparkles",
+      },
+      body: `${lead.aiSummary}\nTel: ${lead.phone || "N/A"} | Budget: ${lead.budget || "N/A"}`,
+    });
+  } catch (err) {
+    console.error("Erreur notification ntfy:", err);
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request);
@@ -49,15 +123,6 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: "Trop de requêtes envoyées. Réessayez dans une minute." },
         { status: 429 }
-      );
-    }
-
-    const apiKey = process.env.RESEND_API_KEY;
-    if (!apiKey) {
-      console.error("RESEND_API_KEY is missing");
-      return NextResponse.json(
-        { error: "Service de messagerie indisponible." },
-        { status: 500 }
       );
     }
 
@@ -70,6 +135,9 @@ export async function POST(request: Request) {
 
     const rawName = typeof body?.name === "string" ? stripLineBreaks(body.name) : "";
     const rawEmail = typeof body?.email === "string" ? stripLineBreaks(body.email) : "";
+    const rawPhone = typeof body?.phone === "string" ? stripLineBreaks(body.phone) : "";
+    const rawService = typeof body?.service === "string" ? stripLineBreaks(body.service) : "";
+    const rawBudget = typeof body?.budget === "string" ? stripLineBreaks(body.budget) : "";
     const rawMessage = typeof body?.message === "string" ? body.message.trim() : "";
 
     if (!rawName || !rawEmail || !rawMessage) {
@@ -82,6 +150,9 @@ export async function POST(request: Request) {
     if (
       rawName.length > MAX_SHORT_FIELD_LENGTH ||
       rawEmail.length > MAX_SHORT_FIELD_LENGTH ||
+      rawPhone.length > MAX_SHORT_FIELD_LENGTH ||
+      rawService.length > MAX_SHORT_FIELD_LENGTH ||
+      rawBudget.length > MAX_SHORT_FIELD_LENGTH ||
       rawMessage.length > MAX_MESSAGE_LENGTH
     ) {
       return NextResponse.json(
@@ -97,42 +168,77 @@ export async function POST(request: Request) {
       );
     }
 
-    const safeNameHtml = escapeHtml(rawName);
-    const safeEmailHtml = escapeHtml(rawEmail);
-    const safeMessageHtml = escapeHtml(rawMessage).replace(/\n/g, "<br />");
-
-    const resend = new Resend(apiKey);
-    const fromAddress =
-      process.env.EMAIL_FROM || "Notification Hart Projects <onboarding@resend.dev>";
-    const toAddress = process.env.EMAIL_TO || "emmanueltshim06@gmail.com";
-
-    const { data: sendData, error: sendError } = await resend.emails.send({
-      from: fromAddress,
-      to: toAddress,
-      replyTo: rawEmail,
-      subject: `Nouveau message de ${rawName} depuis Hart Projects`,
-      html: `
-        <h2>Nouveau message reçu</h2>
-        <p><strong>Nom :</strong> ${safeNameHtml}</p>
-        <p><strong>E-mail :</strong> ${safeEmailHtml}</p>
-        <p><strong>Message :</strong></p>
-        <blockquote style="background: #f9f9f9; padding: 10px; border-left: 4px solid #ccc;">
-          ${safeMessageHtml}
-        </blockquote>
-      `,
+    const { aiSummary, aiDraftReply } = await generateAiInsights({
+      name: rawName,
+      service: rawService || undefined,
+      budget: rawBudget || undefined,
+      message: rawMessage,
     });
 
-    if (sendError) {
-      console.error("Erreur Resend API:", sendError);
-      return NextResponse.json(
-        { error: "Une erreur est survenue lors de l'envoi du message." },
-        { status: 502 }
-      );
+    const lead: Lead = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      createdAt: new Date().toISOString(),
+      name: rawName,
+      email: rawEmail,
+      phone: rawPhone || undefined,
+      service: rawService || undefined,
+      budget: rawBudget || undefined,
+      message: rawMessage,
+      aiSummary,
+      aiDraftReply,
+      status: "nouveau",
+    };
+
+    await saveLead(lead);
+    await sendNtfyAlert(lead);
+
+    const apiKey = process.env.RESEND_API_KEY;
+    let sendData: unknown = null;
+
+    if (apiKey) {
+      const safeNameHtml = escapeHtml(rawName);
+      const safeEmailHtml = escapeHtml(rawEmail);
+      const safePhoneHtml = escapeHtml(rawPhone || "Non renseigné");
+      const safeServiceHtml = escapeHtml(rawService || "Non renseigné");
+      const safeBudgetHtml = escapeHtml(rawBudget || "Non renseigné");
+      const safeSummaryHtml = escapeHtml(aiSummary);
+      const safeMessageHtml = escapeHtml(rawMessage).replace(/\n/g, "<br />");
+
+      const resend = new Resend(apiKey);
+      const fromAddress =
+        process.env.EMAIL_FROM || "Notification Hart Projects <onboarding@resend.dev>";
+      const toAddress = process.env.EMAIL_TO || "emmanueltshim06@gmail.com";
+
+      const { data, error: sendError } = await resend.emails.send({
+        from: fromAddress,
+        to: toAddress,
+        replyTo: rawEmail,
+        subject: `Nouveau message de ${rawName} depuis Hart Projects`,
+        html: `
+          <h2>Nouveau message reçu</h2>
+          <p><strong>Nom :</strong> ${safeNameHtml}</p>
+          <p><strong>E-mail :</strong> ${safeEmailHtml}</p>
+          <p><strong>Téléphone :</strong> ${safePhoneHtml}</p>
+          <p><strong>Service :</strong> ${safeServiceHtml}</p>
+          <p><strong>Budget :</strong> ${safeBudgetHtml}</p>
+          <p><strong>Résumé IA :</strong> ${safeSummaryHtml}</p>
+          <p><strong>Message :</strong></p>
+          <blockquote style="background: #f9f9f9; padding: 10px; border-left: 4px solid #ccc;">
+            ${safeMessageHtml}
+          </blockquote>
+        `,
+      });
+
+      if (sendError) {
+        console.error("Erreur Resend API:", sendError);
+      } else {
+        sendData = data;
+      }
     }
 
-    return NextResponse.json({ success: true, data: sendData });
+    return NextResponse.json({ success: true, leadId: lead.id, data: sendData });
   } catch (error: unknown) {
-    console.error("Erreur Resend API:", error);
+    console.error("Erreur POST /api/contact:", error);
     return NextResponse.json(
       { error: "Une erreur est survenue lors de l'envoi du message." },
       { status: 500 }
