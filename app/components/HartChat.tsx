@@ -15,6 +15,7 @@ interface HartOpenDetail {
 }
 
 const CLIENT_ID_STORAGE_KEY = 'hart_client_id';
+const DRAG_THRESHOLD_PX = 6;
 
 function getOrCreateClientId(): string {
   if (typeof window === 'undefined') return '';
@@ -50,11 +51,18 @@ export default function HartChat() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const sendMessageRef = useRef<(text: string) => Promise<void>>(async () => {});
 
-  // Gestion du glisser-déposer (desktop) pour déplacer la bulle ou la fenêtre
+  // Glisser-déposer unifié (desktop + mobile via Pointer Events)
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const didDragRef = useRef(false);
-  const dragRef = useRef<{ startX: number; startY: number; posX: number; posY: number }>({
+  const dragRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    posX: number;
+    posY: number;
+  }>({
+    pointerId: null,
     startX: 0,
     startY: 0,
     posX: 0,
@@ -99,22 +107,29 @@ export default function HartChat() {
     }
   }, [messages, loading, isOpen]);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     didDragRef.current = false;
-    setIsDragging(true);
     dragRef.current = {
+      pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
       posX: position.x,
       posY: position.y,
     };
+    setIsDragging(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignorer si non supporté
+    }
   };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging) return;
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (!isDragging || dragRef.current.pointerId !== e.pointerId) return;
     const deltaX = e.clientX - dragRef.current.startX;
     const deltaY = e.clientY - dragRef.current.startY;
-    if (Math.hypot(deltaX, deltaY) > 6) {
+    if (Math.hypot(deltaX, deltaY) > DRAG_THRESHOLD_PX) {
       didDragRef.current = true;
     }
     setPosition({
@@ -123,8 +138,17 @@ export default function HartChat() {
     });
   };
 
-  const handleMouseUp = () => {
+  const finishPointerDrag = (e: React.PointerEvent<HTMLElement>) => {
+    if (dragRef.current.pointerId !== e.pointerId) return;
     setIsDragging(false);
+    dragRef.current.pointerId = null;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignorer
+    }
   };
 
   const handleOpenChat = () => {
@@ -246,18 +270,18 @@ export default function HartChat() {
 
   return (
     <div
-      className="fixed bottom-3 right-3 sm:bottom-6 sm:right-6 z-50 select-none max-w-[calc(100vw-1.5rem)]"
-      style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      onMouseLeave={handleMouseUp}
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-3 sm:bottom-6 sm:right-6 z-50 select-none max-w-[calc(100vw-1.5rem)]"
+      style={{ transform: `translate3d(${position.x}px, ${position.y}px, 0)` }}
     >
       {isOpen ? (
-        <div className="w-[calc(100vw-1.5rem)] sm:w-[380px] md:w-[400px] h-[min(520px,calc(100dvh-5.5rem))] bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all">
+        <div className="w-[calc(100vw-1.5rem)] sm:w-[380px] md:w-[400px] h-[min(520px,calc(100dvh-4.5rem))] bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl overflow-hidden flex flex-col transition-all">
           {/* En-tête */}
           <div
-            onMouseDown={handleMouseDown}
-            className="bg-neutral-950 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-neutral-800 flex items-center justify-between cursor-move shrink-0"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={finishPointerDrag}
+            onPointerCancel={finishPointerDrag}
+            className="bg-neutral-950 px-3.5 sm:px-4 py-2.5 sm:py-3 border-b border-neutral-800 flex items-center justify-between cursor-move touch-none shrink-0"
           >
             <div className="flex items-center space-x-2 min-w-0">
               <div className="w-2.5 h-2.5 bg-emerald-500 rounded-full animate-pulse shrink-0" />
@@ -274,15 +298,18 @@ export default function HartChat() {
             </div>
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
-              className="text-neutral-300 hover:text-white text-xs px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 cursor-pointer shrink-0"
+              onClick={() => {
+                setPosition({ x: 0, y: 0 });
+                setIsOpen(false);
+              }}
+              className="text-neutral-300 hover:text-white text-xs px-2.5 py-1.5 rounded bg-neutral-900 border border-neutral-800 cursor-pointer shrink-0"
             >
               {ui.reduce}
             </button>
           </div>
 
           {/* Corps des messages */}
-          <div className="flex-1 min-h-0 p-3.5 sm:p-4 overflow-y-auto space-y-3 text-sm bg-neutral-950/50">
+          <div className="flex-1 min-h-0 p-3.5 sm:p-4 overflow-y-auto overscroll-contain space-y-3 text-sm bg-neutral-950/50">
             {messages.map((m, idx) => (
               <div
                 key={idx}
@@ -353,17 +380,22 @@ export default function HartChat() {
           </form>
         </div>
       ) : (
-        <div
-          onMouseDown={handleMouseDown}
+        <button
+          type="button"
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishPointerDrag}
+          onPointerCancel={finishPointerDrag}
           onClick={handleOpenChat}
-          className="group relative w-12 h-12 sm:w-14 sm:h-14 bg-neutral-900 border border-neutral-700 rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
+          className="group relative w-13 h-13 sm:w-14 sm:h-14 bg-neutral-900 border border-neutral-700 rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:scale-105 active:scale-95 transition-transform touch-none"
           title={ui.title}
+          aria-label={ui.title}
         >
-          <div className="absolute inset-1 border border-neutral-600 rounded-full flex items-center justify-center bg-neutral-950">
+          <span className="absolute inset-1 border border-neutral-600 rounded-full flex items-center justify-center bg-neutral-950">
             <span className="text-white font-bold tracking-tighter text-sm sm:text-base">H</span>
-          </div>
+          </span>
           <span className="absolute top-0 right-0 w-3 h-3 sm:w-3.5 sm:h-3.5 bg-emerald-500 border-2 border-neutral-950 rounded-full animate-pulse" />
-        </div>
+        </button>
       )}
     </div>
   );
