@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { detectBrowserLang, HART_UI, type Lang } from '@/lib/i18n';
 
 interface Message {
   role: 'user' | 'model';
@@ -14,25 +15,6 @@ interface HartOpenDetail {
 }
 
 const CLIENT_ID_STORAGE_KEY = 'hart_client_id';
-
-const QUICK_REPLIES = [
-  {
-    label: 'Sur-Mesure Web',
-    prompt: 'Je souhaite discuter d’un projet Sur-Mesure Web (site ou application).',
-  },
-  {
-    label: 'Script Python / C',
-    prompt: 'J’ai besoin d’un script ou d’une automatisation en Python ou en C.',
-  },
-  {
-    label: 'Étude / Devis',
-    prompt: 'Je voudrais une étude de faisabilité ou un devis sur mesure.',
-  },
-  {
-    label: 'Mission ponctuelle',
-    prompt: 'J’ai une mission technique rapide (débogage, API, déploiement).',
-  },
-];
 
 function getOrCreateClientId(): string {
   if (typeof window === 'undefined') return '';
@@ -51,6 +33,7 @@ function getOrCreateClientId(): string {
 }
 
 export default function HartChat() {
+  const [lang, setLang] = useState<Lang>('fr');
   const [isOpen, setIsOpen] = useState(false);
   const [clientId, setClientId] = useState('');
   const [knownClientName, setKnownClientName] = useState<string | null>(null);
@@ -58,8 +41,7 @@ export default function HartChat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'model',
-      content:
-        'Salutations. Je suis Hart, concierge et qualificateur de projets pour Hart Projects. Comment puis-je vous accompagner sur vos ambitions numériques ou techniques ?',
+      content: HART_UI.fr.welcome,
     },
   ]);
   const [input, setInput] = useState('');
@@ -78,6 +60,34 @@ export default function HartChat() {
     posX: 0,
     posY: 0,
   });
+
+  const ui = HART_UI[lang];
+
+  useEffect(() => {
+    const detected = detectBrowserLang();
+    setLang(detected);
+    setMessages((prev) => {
+      const hasUserMsg = prev.some((m) => m.role === 'user');
+      if (hasUserMsg || prev.length === 0) return prev;
+      return [{ role: 'model', content: HART_UI[detected].welcome }];
+    });
+
+    const onLangChange = (event: Event) => {
+      const customEvent = event as CustomEvent<{ lang?: Lang }>;
+      const nextLang = customEvent.detail?.lang;
+      if (nextLang !== 'fr' && nextLang !== 'en' && nextLang !== 'es') return;
+
+      setLang(nextLang);
+      setMessages((prev) => {
+        const hasUserMsg = prev.some((m) => m.role === 'user');
+        if (hasUserMsg || prev.length === 0) return prev;
+        return [{ role: 'model', content: HART_UI[nextLang].welcome }];
+      });
+    };
+
+    window.addEventListener('hart:lang', onLangChange as EventListener);
+    return () => window.removeEventListener('hart:lang', onLangChange as EventListener);
+  }, []);
 
   useEffect(() => {
     setClientId(getOrCreateClientId());
@@ -145,6 +155,7 @@ export default function HartChat() {
         body: JSON.stringify({
           messages: newMessages,
           clientId: activeClientId,
+          lang,
         }),
       });
 
@@ -166,19 +177,25 @@ export default function HartChat() {
         }
         setMessages([...newMessages, { role: 'model', content: data.reply }]);
       } else {
+        const fallbackError =
+          lang === 'en'
+            ? 'An error occurred during communication. Please try again.'
+            : lang === 'es'
+            ? 'Ocurrió un error durante la comunicación. Inténtalo de nuevo.'
+            : 'Une erreur est survenue lors de la communication. Veuillez réessayer.';
         setMessages([
           ...newMessages,
           {
             role: 'model',
-            content:
-              data.error ||
-              'Une erreur est survenue lors de la communication. Veuillez réessayer.',
+            content: data.error || fallbackError,
           },
         ]);
       }
     } catch (err) {
       console.error(err);
-      setMessages([...newMessages, { role: 'model', content: 'Erreur réseau.' }]);
+      const netError =
+        lang === 'en' ? 'Network error.' : lang === 'es' ? 'Error de red.' : 'Erreur réseau.';
+      setMessages([...newMessages, { role: 'model', content: netError }]);
     } finally {
       setLoading(false);
     }
@@ -197,7 +214,11 @@ export default function HartChat() {
       const prompt =
         detail?.initialPrompt ||
         (detail?.serviceTitle
-          ? `Je souhaite démarrer le module ${detail.serviceTitle} avec Hart.`
+          ? lang === 'en'
+            ? `I would like to start module ${detail.serviceTitle} with Hart.`
+            : lang === 'es'
+            ? `Quiero iniciar el módulo ${detail.serviceTitle} con Hart.`
+            : `Je souhaite démarrer le module ${detail.serviceTitle} avec Hart.`
           : '');
 
       if (!prompt) return;
@@ -211,7 +232,7 @@ export default function HartChat() {
 
     window.addEventListener('hart:open', onOpenHart as EventListener);
     return () => window.removeEventListener('hart:open', onOpenHart as EventListener);
-  }, []);
+  }, [lang]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,7 +267,7 @@ export default function HartChat() {
                 </span>
                 {knownClientName && (
                   <span className="text-[10px] text-emerald-400/90 block truncate">
-                    Mémoire active : {knownClientName}
+                    {ui.memoryActive} : {knownClientName}
                   </span>
                 )}
               </div>
@@ -256,7 +277,7 @@ export default function HartChat() {
               onClick={() => setIsOpen(false)}
               className="text-neutral-300 hover:text-white text-xs px-2.5 py-1 rounded bg-neutral-900 border border-neutral-800 cursor-pointer shrink-0"
             >
-              Réduire
+              {ui.reduce}
             </button>
           </div>
 
@@ -281,7 +302,7 @@ export default function HartChat() {
 
             {!hasUserSentMessage && !loading && (
               <div className="pt-1 flex flex-wrap gap-1.5">
-                {QUICK_REPLIES.map((item) => (
+                {ui.quickReplies.map((item) => (
                   <button
                     key={item.label}
                     type="button"
@@ -296,14 +317,14 @@ export default function HartChat() {
 
             {leadSavedNotice && (
               <div className="text-[11px] text-emerald-300 bg-emerald-950/50 border border-emerald-800/60 rounded-lg px-3 py-1.5">
-                ✓ Demande enregistrée dans la mémoire Hart et transmise.
+                {ui.leadSaved}
               </div>
             )}
 
             {loading && (
               <div className="flex justify-start">
                 <div className="bg-neutral-950 text-neutral-400 px-3 py-2 rounded-xl border border-neutral-800 text-xs animate-pulse">
-                  Hart analyse votre demande...
+                  {ui.loading}
                 </div>
               </div>
             )}
@@ -319,7 +340,7 @@ export default function HartChat() {
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Décrivez votre projet..."
+              placeholder={ui.placeholder}
               className="flex-1 min-w-0 bg-neutral-900 text-white px-3 sm:px-3.5 py-2 rounded-xl border border-neutral-800 focus:outline-none focus:border-neutral-600 text-base sm:text-sm"
             />
             <button
@@ -327,7 +348,7 @@ export default function HartChat() {
               disabled={loading}
               className="bg-white text-black px-3.5 sm:px-4 py-2 rounded-xl font-medium text-sm hover:bg-neutral-200 transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
             >
-              Envoyer
+              {ui.send}
             </button>
           </form>
         </div>
@@ -336,7 +357,7 @@ export default function HartChat() {
           onMouseDown={handleMouseDown}
           onClick={handleOpenChat}
           className="group relative w-12 h-12 sm:w-14 sm:h-14 bg-neutral-900 border border-neutral-700 rounded-full shadow-2xl flex items-center justify-center cursor-pointer hover:scale-105 transition-transform"
-          title="Ouvrir le concierge Hart"
+          title={ui.title}
         >
           <div className="absolute inset-1 border border-neutral-600 rounded-full flex items-center justify-center bg-neutral-950">
             <span className="text-white font-bold tracking-tighter text-sm sm:text-base">H</span>
