@@ -43,6 +43,11 @@ function stripLineBreaks(value: string): string {
   return value.replace(/[\r\n]+/g, " ").trim();
 }
 
+function normalizeLang(raw: unknown): "fr" | "en" | "es" | null {
+  if (raw === "fr" || raw === "en" || raw === "es") return raw;
+  return null;
+}
+
 async function generateAiInsights(data: {
   name: string;
   service?: string;
@@ -72,7 +77,7 @@ async function generateAiInsights(data: {
           {
             role: "system",
             content:
-              "Tu es l’assistant concierge d’Emmanuel (Hart Projects, agence web & digitale). Réponds uniquement en JSON valide avec exactement deux clés : \"aiSummary\" (résumé ultra-concis du besoin client en 1 phrase) et \"aiDraftReply\" (brouillon de réponse professionnelle, chaleureuse et prête à envoyer au client en français, signée Emmanuel — Hart Projects).",
+              'Tu es l’assistant concierge d’Emmanuel (Hart Projects, agence web & digitale). Réponds uniquement en JSON valide avec exactement deux clés : "aiSummary" (résumé ultra-concis du besoin client en 1 phrase) et "aiDraftReply" (brouillon de réponse professionnelle, chaleureuse et prête à envoyer au client en français, signée Emmanuel — Hart Projects).',
           },
           {
             role: "user",
@@ -97,22 +102,46 @@ async function generateAiInsights(data: {
   }
 }
 
-async function sendNtfyAlert(lead: Lead): Promise<void> {
-  const topic = process.env.NTFY_TOPIC;
+async function sendNtfyAlert(lead: Lead, lang: string | null): Promise<void> {
+  const topic = process.env.NTFY_TOPIC?.trim();
   if (!topic) return;
 
+  const baseUrl = (process.env.NTFY_SERVER_URL || "https://ntfy.sh").replace(/\/+$/, "");
+  const endpoint = `${baseUrl}/${encodeURIComponent(topic)}`;
+
+  const headers: Record<string, string> = {
+    Title: `Nouveau lead : ${lead.name}`,
+    Priority: "high",
+    Tags: "briefcase,sparkles",
+    Markdown: "yes",
+  };
+
+  const token = process.env.NTFY_TOKEN?.trim();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+
+  const body = [
+    lead.aiSummary,
+    `Email: ${lead.email} | Tel: ${lead.phone || "N/A"} | Budget: ${lead.budget || "N/A"}`,
+    `Langue: ${(lang || "auto").toUpperCase()}`,
+  ].join("\n");
+
   try {
-    await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+    await fetch(endpoint, {
       method: "POST",
-      headers: {
-        Title: `Nouveau lead : ${lead.name}`,
-        Priority: "high",
-        Tags: "briefcase,sparkles",
-      },
-      body: `${lead.aiSummary}\nTel: ${lead.phone || "N/A"} | Budget: ${lead.budget || "N/A"}`,
+      headers,
+      body,
+      signal: controller.signal,
+      cache: "no-store",
     });
   } catch (err) {
     console.error("Erreur notification ntfy:", err);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -139,6 +168,7 @@ export async function POST(request: Request) {
     const rawService = typeof body?.service === "string" ? stripLineBreaks(body.service) : "";
     const rawBudget = typeof body?.budget === "string" ? stripLineBreaks(body.budget) : "";
     const rawMessage = typeof body?.message === "string" ? body.message.trim() : "";
+    const requestedLang = normalizeLang(body?.lang);
 
     if (!rawName || !rawEmail || !rawMessage) {
       return NextResponse.json(
@@ -190,7 +220,7 @@ export async function POST(request: Request) {
     };
 
     await saveLead(lead);
-    await sendNtfyAlert(lead);
+    await sendNtfyAlert(lead, requestedLang);
 
     const apiKey = process.env.RESEND_API_KEY;
     let sendData: unknown = null;
