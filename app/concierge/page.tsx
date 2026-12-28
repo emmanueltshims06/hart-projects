@@ -44,9 +44,18 @@ export default function ConciergePage() {
 
   useEffect(() => {
     const stored = localStorage.getItem(PIN_STORAGE_KEY);
-    if (stored) {
-      fetchLeads(stored);
-    }
+    if (!stored) return;
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      void fetchLeads(stored);
+    }, 0);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [fetchLeads]);
 
   const handlePinSubmit = (e: React.FormEvent) => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { detectBrowserLang, HART_UI, type Lang } from '@/lib/i18n';
 
 interface Message {
@@ -49,6 +49,7 @@ export default function HartChat() {
   const [loading, setLoading] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const clientIdRef = useRef('');
   const sendMessageRef = useRef<(text: string) => Promise<void>>(async () => {});
 
   // Glisser-déposer unifié (desktop + mobile via Pointer Events)
@@ -72,13 +73,22 @@ export default function HartChat() {
   const ui = HART_UI[lang];
 
   useEffect(() => {
-    const detected = detectBrowserLang();
-    setLang(detected);
-    setMessages((prev) => {
-      const hasUserMsg = prev.some((m) => m.role === 'user');
-      if (hasUserMsg || prev.length === 0) return prev;
-      return [{ role: 'model', content: HART_UI[detected].welcome }];
-    });
+    let cancelled = false;
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      const detected = detectBrowserLang();
+      setLang(detected);
+      setMessages((prev) => {
+        const hasUserMsg = prev.some((m) => m.role === 'user');
+        if (hasUserMsg || prev.length === 0) return prev;
+        return [{ role: 'model', content: HART_UI[detected].welcome }];
+      });
+
+      const createdId = getOrCreateClientId();
+      clientIdRef.current = createdId;
+      setClientId(createdId);
+    }, 0);
 
     const onLangChange = (event: Event) => {
       const customEvent = event as CustomEvent<{ lang?: Lang }>;
@@ -94,11 +104,11 @@ export default function HartChat() {
     };
 
     window.addEventListener('hart:lang', onLangChange as EventListener);
-    return () => window.removeEventListener('hart:lang', onLangChange as EventListener);
-  }, []);
-
-  useEffect(() => {
-    setClientId(getOrCreateClientId());
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      window.removeEventListener('hart:lang', onLangChange as EventListener);
+    };
   }, []);
 
   useEffect(() => {
@@ -160,72 +170,81 @@ export default function HartChat() {
     setIsOpen(true);
   };
 
-  const sendMessage = async (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed || loading) return;
+  const sendMessage = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || loading) return;
 
-    const activeClientId = clientId || getOrCreateClientId();
-    if (!clientId && activeClientId) setClientId(activeClientId);
-
-    const newMessages: Message[] = [...messages, { role: 'user', content: trimmed }];
-    setMessages(newMessages);
-    setLoading(true);
-    setLeadSavedNotice(false);
-
-    try {
-      const res = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: newMessages,
-          clientId: activeClientId,
-          lang,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok) {
-        if (typeof data.clientId === 'string' && data.clientId) {
-          setClientId(data.clientId);
-          try {
-            window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, data.clientId);
-          } catch {
-            // Ignorer les restrictions de stockage
-          }
-        }
-        if (typeof data.knownClientName === 'string' && data.knownClientName) {
-          setKnownClientName(data.knownClientName);
-        }
-        if (data.leadSaved) {
-          setLeadSavedNotice(true);
-        }
-        setMessages([...newMessages, { role: 'model', content: data.reply }]);
-      } else {
-        const fallbackError =
-          lang === 'en'
-            ? 'An error occurred during communication. Please try again.'
-            : lang === 'es'
-            ? 'Ocurrió un error durante la comunicación. Inténtalo de nuevo.'
-            : 'Une erreur est survenue lors de la communication. Veuillez réessayer.';
-        setMessages([
-          ...newMessages,
-          {
-            role: 'model',
-            content: data.error || fallbackError,
-          },
-        ]);
+      const activeClientId = clientIdRef.current || clientId || getOrCreateClientId();
+      if (activeClientId) {
+        clientIdRef.current = activeClientId;
+        if (!clientId) setClientId(activeClientId);
       }
-    } catch (err) {
-      console.error(err);
-      const netError =
-        lang === 'en' ? 'Network error.' : lang === 'es' ? 'Error de red.' : 'Erreur réseau.';
-      setMessages([...newMessages, { role: 'model', content: netError }]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
-  sendMessageRef.current = sendMessage;
+      const newMessages: Message[] = [...messages, { role: 'user', content: trimmed }];
+      setMessages(newMessages);
+      setLoading(true);
+      setLeadSavedNotice(false);
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: newMessages,
+            clientId: activeClientId,
+            lang,
+          }),
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          if (typeof data.clientId === 'string' && data.clientId) {
+            clientIdRef.current = data.clientId;
+            setClientId(data.clientId);
+            try {
+              window.localStorage.setItem(CLIENT_ID_STORAGE_KEY, data.clientId);
+            } catch {
+              // Ignorer les restrictions de stockage
+            }
+          }
+          if (typeof data.knownClientName === 'string' && data.knownClientName) {
+            setKnownClientName(data.knownClientName);
+          }
+          if (data.leadSaved) {
+            setLeadSavedNotice(true);
+          }
+          setMessages([...newMessages, { role: 'model', content: data.reply }]);
+        } else {
+          const fallbackError =
+            lang === 'en'
+              ? 'An error occurred during communication. Please try again.'
+              : lang === 'es'
+              ? 'Ocurrió un error durante la comunicación. Inténtalo de nuevo.'
+              : 'Une erreur est survenue lors de la communication. Veuillez réessayer.';
+          setMessages([
+            ...newMessages,
+            {
+              role: 'model',
+              content: data.error || fallbackError,
+            },
+          ]);
+        }
+      } catch (err) {
+        console.error(err);
+        const netError =
+          lang === 'en' ? 'Network error.' : lang === 'es' ? 'Error de red.' : 'Erreur réseau.';
+        setMessages([...newMessages, { role: 'model', content: netError }]);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [clientId, lang, loading, messages]
+  );
+
+  useEffect(() => {
+    sendMessageRef.current = sendMessage;
+  }, [sendMessage]);
 
   useEffect(() => {
     const onOpenHart = (event: Event) => {

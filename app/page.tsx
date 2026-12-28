@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import HartChat from "./components/HartChat";
 import { detectBrowserLang, type Lang } from "@/lib/i18n";
 
@@ -531,6 +531,60 @@ const ILLUSTRATIONS: Record<ServiceId, string> = {
   etude: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=1200&q=80",
 };
 
+function HartLogo({ className = "w-10 h-10" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
+      <defs>
+        <linearGradient id="hartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#6366f1" />
+          <stop offset="50%" stopColor="#a855f7" />
+          <stop offset="100%" stopColor="#ec4899" />
+        </linearGradient>
+      </defs>
+      <circle
+        cx="50"
+        cy="50"
+        r="38"
+        stroke="#374151"
+        strokeWidth="1"
+        strokeDasharray="4 4"
+        className="animate-[spin_40s_linear_infinite]"
+      />
+      <path d="M25 50L50 25L75 50L50 75Z" stroke="url(#hartGrad)" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="50" cy="50" r="12" fill="url(#hartGrad)" />
+      <circle cx="50" cy="50" r="4" fill="white" />
+    </svg>
+  );
+}
+
+function TransitionOverlay({
+  isTransitioning,
+  loadingText,
+}: {
+  isTransitioning: boolean;
+  loadingText: string;
+}) {
+  return (
+    <div
+      className={`fixed inset-0 z-50 bg-[#0b0b0b] flex flex-col items-center justify-center transition-opacity duration-300 pointer-events-none ${
+        isTransitioning ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-[-25%] left-[15%] w-[2px] h-[80vh] bg-gradient-to-b from-transparent via-white/90 to-cyan-400/50 rotate-[25deg] animate-[ultraSmoothStar_7s_infinite]" />
+        <div className="absolute top-[-25%] left-[55%] w-[2.5px] h-[90vh] bg-gradient-to-b from-transparent via-pink-400/90 to-blue-400/80 rotate-[25deg] animate-[ultraSmoothStar_5s_infinite_1.5s]" />
+        <div className="absolute top-[-25%] left-[85%] w-[2px] h-[75vh] bg-gradient-to-b from-transparent via-purple-400/80 to-transparent rotate-[25deg] animate-[ultraSmoothStar_9s_infinite_3s]" />
+      </div>
+      <div className="relative z-10 flex flex-col items-center space-y-6 px-4 text-center">
+        <HartLogo className="w-14 h-14 sm:w-16 sm:h-16 animate-pulse" />
+        <div className="text-[11px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] font-mono text-indigo-300 animate-pulse">
+          {loadingText}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const [lang, setLang] = useState<Lang>("fr");
   const [showIntro, setShowIntro] = useState(true);
@@ -541,6 +595,8 @@ export default function Home() {
 
   const serviceDetailRef = useRef<HTMLDivElement | null>(null);
   const serviceFormRef = useRef<HTMLDivElement | null>(null);
+  const transitionTimerRef = useRef<number | null>(null);
+  const endTransitionTimerRef = useRef<number | null>(null);
 
   const copy = PAGE_COPY[lang];
   const servicesData = copy.services;
@@ -562,9 +618,28 @@ export default function Home() {
   const [contactSubmitted, setContactSubmitted] = useState(false);
 
   useEffect(() => {
-    const detected = detectBrowserLang();
-    setLang(detected);
-    setLoadingText(PAGE_COPY[detected].loadingSystem);
+    const timer = window.setTimeout(() => {
+      let saved: Lang | null = null;
+      try {
+        const raw = window.localStorage.getItem("hart_lang");
+        if (raw === "fr" || raw === "en" || raw === "es") {
+          saved = raw;
+        }
+      } catch {
+        // Ignorer
+      }
+      const detected = saved ?? detectBrowserLang();
+      setLang(detected);
+      setLoadingText(PAGE_COPY[detected].loadingSystem);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+      if (endTransitionTimerRef.current !== null) window.clearTimeout(endTransitionTimerRef.current);
+    };
   }, []);
 
   const changeLang = (next: Lang) => {
@@ -577,29 +652,31 @@ export default function Home() {
     window.dispatchEvent(new CustomEvent("hart:lang", { detail: { lang: next } }));
   };
 
-  const triggerTransitionWithText = (
-    tab: "accueil" | "services" | "about",
-    introMode: boolean,
-    customText: string
-  ) => {
-    if (tab === activeTab && showIntro === introMode && !isTransitioning) return;
+  const triggerTransitionWithText = useCallback(
+    (tab: "accueil" | "services" | "about", introMode: boolean, customText: string) => {
+      if (tab === activeTab && showIntro === introMode && !isTransitioning) return;
 
-    setLoadingText(customText);
-    setIsTransitioning(true);
+      if (transitionTimerRef.current !== null) window.clearTimeout(transitionTimerRef.current);
+      if (endTransitionTimerRef.current !== null) window.clearTimeout(endTransitionTimerRef.current);
 
-    setTimeout(() => {
-      setActiveTab(tab);
-      setShowIntro(introMode);
+      setLoadingText(customText);
+      setIsTransitioning(true);
 
-      const state = { tab, showIntro: introMode };
-      const url = introMode ? "/" : `#${tab}`;
-      window.history.pushState(state, "", url);
+      transitionTimerRef.current = window.setTimeout(() => {
+        setActiveTab(tab);
+        setShowIntro(introMode);
 
-      setTimeout(() => {
-        setIsTransitioning(false);
-      }, 300);
-    }, 450);
-  };
+        const state = { tab, showIntro: introMode };
+        const url = introMode ? "/" : `#${tab}`;
+        window.history.pushState(state, "", url);
+
+        endTransitionTimerRef.current = window.setTimeout(() => {
+          setIsTransitioning(false);
+        }, 300);
+      }, 450);
+    },
+    [activeTab, showIntro, isTransitioning]
+  );
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
@@ -616,7 +693,7 @@ export default function Home() {
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
-  });
+  }, [lang, triggerTransitionWithText]);
 
   const navigateTo = (tab: "accueil" | "services" | "about", introMode: boolean) => {
     let text = copy.loadingSpace;
@@ -672,6 +749,7 @@ export default function Home() {
         body: JSON.stringify({
           name: serviceForm.name,
           email: serviceForm.email,
+          lang,
           message: `[Conciergerie Hart] Type de prestation : ${serviceForm.projectType}\n\nMessage :\n${serviceForm.message}`,
         }),
       });
@@ -696,6 +774,7 @@ export default function Home() {
         body: JSON.stringify({
           name: contactForm.name,
           email: contactForm.email,
+          lang,
           message: `[Contact Direct - Sujet : ${contactForm.subject}]\n\nMessage :\n${contactForm.message}`,
         }),
       });
@@ -713,53 +792,9 @@ export default function Home() {
 
   const activeServiceData = servicesData.find((s) => s.id === selectedService) || null;
 
-  const HartLogo = ({ className = "w-10 h-10" }: { className?: string }) => (
-    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className={className}>
-      <defs>
-        <linearGradient id="hartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#6366f1" />
-          <stop offset="50%" stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#ec4899" />
-        </linearGradient>
-      </defs>
-      <circle
-        cx="50"
-        cy="50"
-        r="38"
-        stroke="#374151"
-        strokeWidth="1"
-        strokeDasharray="4 4"
-        className="animate-[spin_40s_linear_infinite]"
-      />
-      <path d="M25 50L50 25L75 50L50 75Z" stroke="url(#hartGrad)" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="50" cy="50" r="12" fill="url(#hartGrad)" />
-      <circle cx="50" cy="50" r="4" fill="white" />
-    </svg>
-  );
-
-  const TransitionOverlay = () => (
-    <div
-      className={`fixed inset-0 z-50 bg-[#0b0b0b] flex flex-col items-center justify-center transition-opacity duration-300 pointer-events-none ${
-        isTransitioning ? "opacity-100" : "opacity-0"
-      }`}
-    >
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-[-25%] left-[15%] w-[2px] h-[80vh] bg-gradient-to-b from-transparent via-white/90 to-cyan-400/50 rotate-[25deg] animate-[ultraSmoothStar_7s_infinite]" />
-        <div className="absolute top-[-25%] left-[55%] w-[2.5px] h-[90vh] bg-gradient-to-b from-transparent via-pink-400/90 to-blue-400/80 rotate-[25deg] animate-[ultraSmoothStar_5s_infinite_1.5s]" />
-        <div className="absolute top-[-25%] left-[85%] w-[2px] h-[75vh] bg-gradient-to-b from-transparent via-purple-400/80 to-transparent rotate-[25deg] animate-[ultraSmoothStar_9s_infinite_3s]" />
-      </div>
-      <div className="relative z-10 flex flex-col items-center space-y-6 px-4 text-center">
-        <HartLogo className="w-14 h-14 sm:w-16 sm:h-16 animate-pulse" />
-        <div className="text-[11px] sm:text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] font-mono text-indigo-300 animate-pulse">
-          {loadingText}
-        </div>
-      </div>
-    </div>
-  );
-
   return (
     <main className="min-h-dvh bg-[#0b0b0b] text-zinc-100 font-sans selection:bg-pink-500 selection:text-white relative overflow-x-hidden">
-      <TransitionOverlay />
+      <TransitionOverlay isTransitioning={isTransitioning} loadingText={loadingText} />
 
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute top-[-25%] left-[8%] w-[1.5px] h-[80vh] bg-gradient-to-b from-transparent via-white/90 to-cyan-400/50 rotate-[25deg] animate-[ultraSmoothStar_7s_infinite]" />
@@ -1003,6 +1038,7 @@ export default function Home() {
                   </div>
 
                   <div className="lg:col-span-5 relative group overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-1 shadow-[0_0_25px_rgba(99,102,241,0.15)]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={ILLUSTRATIONS[activeServiceData.id]}
                       alt={activeServiceData.title}
