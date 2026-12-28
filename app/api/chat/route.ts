@@ -14,6 +14,13 @@ const REFERENCE_RATES = {
   MAD_TO_USD: 0.1,
 } as const;
 
+type Lang = "fr" | "en" | "es";
+
+function normalizeLang(raw: unknown): Lang | null {
+  if (raw === "fr" || raw === "en" || raw === "es") return raw;
+  return null;
+}
+
 function formatPriceReference(madAmount: number): string {
   const eur = (madAmount * REFERENCE_RATES.MAD_TO_EUR).toFixed(2);
   const usd = (madAmount * REFERENCE_RATES.MAD_TO_USD).toFixed(2);
@@ -73,23 +80,45 @@ function isRateLimited(ip: string): boolean {
 }
 
 // --- 4. Notification ntfy.sh ---
-async function sendNtfyAlert(title: string, message: string) {
-  const topic = process.env.NTFY_TOPIC;
+async function sendNtfyAlert(title: string, message: string, tags = ["bell", "briefcase"]) {
+  const topic = process.env.NTFY_TOPIC?.trim();
   if (!topic) return;
 
-  await fetch(`https://ntfy.sh/${topic}`, {
-    method: "POST",
-    headers: {
-      Title: title,
-      Priority: "high",
-      Tags: "bell,briefcase",
-    },
-    body: message,
-  }).catch((err) => console.error("Erreur ntfy:", err));
+  const baseUrl = (process.env.NTFY_SERVER_URL || "https://ntfy.sh").replace(/\/+$/, "");
+  const endpoint = `${baseUrl}/${encodeURIComponent(topic)}`;
+
+  const headers: Record<string, string> = {
+    Title: title,
+    Priority: "high",
+    Tags: tags.join(","),
+    Markdown: "yes",
+  };
+
+  const token = process.env.NTFY_TOKEN?.trim();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+
+  try {
+    await fetch(endpoint, {
+      method: "POST",
+      headers,
+      body: message,
+      signal: controller.signal,
+      cache: "no-store",
+    });
+  } catch (err) {
+    console.error("Erreur ntfy:", err);
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 // --- 5. System Prompt verrouillé + injection mémoire ---
-function buildSystemPrompt(profile: ClientProfile | null): string {
+function buildSystemPrompt(profile: ClientProfile | null, lang: Lang | null): string {
   const memoryBlock =
     profile && (profile.name || profile.contact || profile.requests?.length)
       ? `
@@ -111,6 +140,14 @@ MÉMOIRE CLIENT : Nouveau visiteur (aucun historique enregistré pour l'instant)
   const webPrice = formatPriceReference(4500);
   const scriptPrice = formatPriceReference(350);
 
+  const langPriorityRule = lang
+    ? `LANGUE (PRIORITÉ ABSOLUE) :
+- Réponds en priorité en **${lang.toUpperCase()}** (${
+        lang === "fr" ? "français" : lang === "en" ? "anglais" : "espagnol"
+      }), sauf si le client change explicitement de langue dans son dernier message.`
+    : `LANGUE :
+- Réponds toujours dans la langue utilisée par le client (français, anglais, espagnol, arabe, etc.), de façon naturelle, sans mentionner de « mode langue ».`;
+
   return `Tu es Hart, l'assistant virtuel exclusif de Hart Projects (studio agile d'ingénierie et de développement digital sur mesure).
 
 STYLE ET PERSONNALITÉ :
@@ -118,8 +155,7 @@ STYLE ET PERSONNALITÉ :
 - Varie tes formulations pour ne jamais sembler robotique ou répétitif.
 - Pose une seule question claire à la fois quand tu qualifies un besoin.
 
-LANGUE :
-- Réponds toujours dans la langue utilisée par le client (français, anglais, espagnol, arabe, etc.), de façon naturelle, sans mentionner de « mode langue ».
+${langPriorityRule}
 
 OFFRES ET TARIFS OFFICIELS (montants de référence fixes) :
 1. Sur-Mesure Web (sites vitrines, apps Next.js, intégrations API/IA) : à partir de ${webPrice}.
@@ -203,6 +239,7 @@ export async function POST(req: Request) {
 
     const body = await req.json().catch(() => null);
     const messages = body?.messages;
+    const requestedLang = normalizeLang(body?.lang);
     const rawClientId =
       typeof body?.clientId === "string" && body.clientId.trim().length > 0
         ? body.clientId.trim().slice(0, 80)
@@ -256,7 +293,7 @@ export async function POST(req: Request) {
     }
 
     const openai = getOpenAIClient();
-    const systemPrompt = buildSystemPrompt(profile);
+    const systemPrompt = buildSystemPrompt(profile, requestedLang);
 
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
@@ -273,6 +310,7 @@ export async function POST(req: Request) {
     const responseMessage = completion.choices[0]?.message;
     let reply = responseMessage?.content || "";
     let leadSaved = false;
+    let latestKnownName = profile?.name || null;
 
     // Si l'IA décide d'appeler save_lead
     if (responseMessage?.tool_calls && responseMessage.tool_calls.length > 0) {
@@ -299,18 +337,21 @@ export async function POST(req: Request) {
           updatedAt: new Date().toISOString(),
         };
 
+        latestKnownName = updatedProfile.name || null;
+
         if (redis) {
           await redis.set(clientKey, updatedProfile);
           await redis.lpush("hart:leads", {
             ...updatedProfile,
             latestService: args.service,
             latestSummary: args.summary,
+            lang: requestedLang || "auto",
           });
         }
 
         await sendNtfyAlert(
           `Nouveau lead Hart : ${args.service}`,
-          `Client: ${args.name}\nContact: ${args.contact}\nBesoin: ${args.summary}\nBudget: ${args.budget || "N/A"}\nPaiement: ${args.paymentPreference || "N/A"}`
+          `Client: ${args.name}\nContact: ${args.contact}\nLangue: ${(requestedLang || "auto").toUpperCase()}\nClient ID: ${rawClientId}\nBesoin: ${args.summary}\nBudget: ${args.budget || "N/A"}\nPaiement: ${args.paymentPreference || "N/A"}`
         );
 
         leadSaved = true;
@@ -334,12 +375,21 @@ export async function POST(req: Request) {
 
         reply =
           followUp.choices[0]?.message?.content ||
-          "C'est bien noté ! Votre demande a été transmise à l'équipe Hart Projects, nous revenons vers vous très rapidement.";
+          (requestedLang === "en"
+            ? "Noted! Your request has been sent to the Hart Projects team and we will get back to you shortly."
+            : requestedLang === "es"
+            ? "¡Anotado! Tu solicitud se ha enviado al equipo de Hart Projects y te responderemos muy pronto."
+            : "C'est bien noté ! Votre demande a été transmise à l'équipe Hart Projects, nous revenons vers vous très rapidement.");
       }
     }
 
     if (!reply) {
-      reply = "Désolé, je n'ai pas pu générer de réponse.";
+      reply =
+        requestedLang === "en"
+          ? "Sorry, I couldn't generate a response."
+          : requestedLang === "es"
+          ? "Lo siento, no pude generar una respuesta."
+          : "Désolé, je n'ai pas pu générer de réponse.";
     }
 
     // Sauvegarder l'historique de conversation dans Redis
@@ -355,7 +405,7 @@ export async function POST(req: Request) {
       reply,
       clientId: rawClientId,
       leadSaved,
-      knownClientName: profile?.name || null,
+      knownClientName: latestKnownName,
     });
   } catch (error: unknown) {
     console.error("Erreur API Chat Hart:", error);
