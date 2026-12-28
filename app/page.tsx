@@ -203,11 +203,20 @@ export default function Home() {
     }, 80);
   };
 
-  // Pré-remplir et descendre vers le formulaire depuis l'espace détaillé
+  // Pré-remplir le formulaire et ouvrir directement Hart sur le module sélectionné
   const handleStartProjectWithService = (service: ServiceDetail) => {
     setServiceSubmitted(false);
     setServiceForm((prev) => ({ ...prev, projectType: service.formValue }));
-    serviceFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    window.dispatchEvent(
+      new CustomEvent("hart:open", {
+        detail: {
+          serviceTitle: `${service.code}. ${service.title}`,
+          initialPrompt: `Je viens d'explorer le module ${service.code}. ${service.title} et je veux le démarrer avec Hart.`,
+          autoSend: true,
+        },
+      })
+    );
   };
 
   // Soumission du formulaire de service (Conciergerie)
@@ -347,7 +356,7 @@ export default function Home() {
               onClick={() => navigateTo("accueil", false)}
               className="mt-4 sm:mt-6 px-6 sm:px-8 py-3 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition-all duration-300 shadow-[0_10px_30px_rgba(79,70,229,0.5)] flex items-center gap-3 text-xs sm:text-sm group cursor-pointer"
             >
-              Initialiser l'interface &rarr;
+              Initialiser l&apos;interface &rarr;
             </button>
           </div>
         </div>
@@ -418,12 +427,30 @@ export default function Home() {
                 Organisation dirigée par le Maître (Emmanuel Solomo) et orchestrée par Hart. Explorez nos modules
                 techniques et formalisez vos besoins.
               </p>
-              <button
-                onClick={() => navigateTo("services", false)}
-                className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-indigo-600/20 cursor-pointer"
-              >
-                Accéder aux Services &rarr;
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => navigateTo("services", false)}
+                  className="inline-flex items-center justify-center px-6 sm:px-8 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-indigo-600/20 cursor-pointer"
+                >
+                  Accéder aux Services &rarr;
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent("hart:open", {
+                        detail: {
+                          initialPrompt: "Bonjour Hart, je souhaite discuter d'un projet avec vous.",
+                          autoSend: true,
+                        },
+                      })
+                    )
+                  }
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-xl border border-zinc-700 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-100 font-medium text-xs sm:text-sm transition cursor-pointer"
+                >
+                  Parler à Hart
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -487,13 +514,12 @@ export default function Home() {
               })}
             </div>
 
-            {/* NOUVEL ESPACE DÉTAILLÉ DU SERVICE SÉLECTIONNÉ AVEC ILLUSTRATION */}
+            {/* ESPACE DÉTAILLÉ DU SERVICE SÉLECTIONNÉ */}
             {activeServiceData && (
               <div
                 ref={serviceDetailRef}
                 className="p-5 sm:p-8 rounded-2xl border border-indigo-500/40 bg-gradient-to-b from-[#13131d] to-[#0f0f12] shadow-[0_20px_60px_rgba(0,0,0,0.6)] space-y-6 sm:space-y-8 animate-fadeInScale"
               >
-                {/* En-tête du dossier */}
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-5 border-b border-zinc-800/80">
                   <div className="space-y-1.5">
                     <span className="inline-block text-[10px] font-mono uppercase tracking-[0.25em] text-indigo-400">
@@ -514,7 +540,6 @@ export default function Home() {
                   </button>
                 </div>
 
-                {/* Section Présentation + Image d'illustration */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
                   <div className="lg:col-span-7 space-y-4">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-300">
@@ -525,7 +550,6 @@ export default function Home() {
                     </p>
                   </div>
 
-                  {/* Image illustrative high-tech */}
                   <div className="lg:col-span-5 relative group overflow-hidden rounded-xl border border-zinc-800/80 bg-zinc-950/40 p-1 shadow-[0_0_25px_rgba(99,102,241,0.15)]">
                     <img
                       src={ILLUSTRATIONS[activeServiceData.id]}
@@ -536,7 +560,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Livrables + Cas d'usage */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="p-4 sm:p-5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-300">
@@ -554,7 +577,7 @@ export default function Home() {
 
                   <div className="p-4 sm:p-5 rounded-xl bg-zinc-950/70 border border-zinc-800/80 space-y-3">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-indigo-300">
-                      Cas d'application concrets
+                      Cas d&apos;application concrets
                     </h4>
                     <ul className="space-y-2.5 text-xs text-zinc-300">
                       {activeServiceData.useCases.map((useCase, i) => (
@@ -567,7 +590,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Étapes d'exécution */}
                 <div className="space-y-3">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
                     Déroulement de la mission
@@ -587,7 +609,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Technologies + Bouton d'action */}
                 <div className="pt-4 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div className="flex flex-wrap gap-2">
                     {activeServiceData.stack.map((tech) => (
@@ -670,178 +691,120 @@ export default function Home() {
                     >
                       <option value="Sur-Mesure Web">Sur-Mesure Web</option>
                       <option value="Script Python / C">Script Python / C</option>
-                      <option value="Étude Globale">Étude Globale & Architecture</option>
+                      <option value="Étude Globale">Étude Globale</option>
                     </select>
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-zinc-400 mb-1">
-                      Description de vos besoins
+                      Description du besoin
                     </label>
                     <textarea
-                      rows={4}
                       required
+                      rows={4}
                       value={serviceForm.message}
                       onChange={(e) => setServiceForm({ ...serviceForm, message: e.target.value })}
-                      placeholder="Détaillez votre vision technique..."
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 sm:p-4 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm transition shadow-lg shadow-indigo-600/20 cursor-pointer"
-                  >
-                    Transmettre à Hart &rarr;
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ONGLET ABOUT & CONTACT */}
-        {activeTab === "about" && (
-          <div className="max-w-4xl space-y-8 sm:space-y-12 animate-fadeInScale">
-            <div className="space-y-3 sm:space-y-4">
-              <h2 className="text-2xl sm:text-3xl font-bold text-white">À propos de HART PROJECTS</h2>
-              <p className="text-zinc-400 text-xs sm:text-sm leading-relaxed">
-                Fondé et dirigé par <strong className="text-white">Emmanuel Solomo</strong> (le Maître), Hart
-                Projects fusionne l'ingénierie logicielle avancée et l'assistance intelligente.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-white">Emmanuel Solomo (Le Maître)</h3>
-                <p className="text-xs text-zinc-400 leading-relaxed">
-                  Architecte principal et visionnaire, Emmanuel conçoit la structure globale des projets,
-                  supervise les choix technologiques de pointe.
-                </p>
-              </div>
-              <div className="p-5 sm:p-6 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-3">
-                <h3 className="text-sm sm:text-base font-bold text-white">L'Intelligence Hart</h3>
-                <p className="text-xs text-zinc-400 leading-relaxed">
-                  Système d'assistance et d'orchestration intégré. Hart gère l'interface interactive,
-                  formalise les besoins des utilisateurs et fait le pont.
-                </p>
-              </div>
-            </div>
-
-            {/* Formulaire de Contact Direct */}
-            <div className="p-5 sm:p-8 rounded-2xl border border-zinc-800 bg-[#111111]/80 backdrop-blur space-y-5 sm:space-y-6">
-              <h3 className="text-base sm:text-lg font-bold text-white">
-                Canaux de Contact & Messages Directs
-              </h3>
-              <p className="text-xs text-zinc-400">
-                Pour toute collaboration ou prise de contact directe avec Emmanuel Solomo et l'équipe Hart :
-              </p>
-
-              {contactSubmitted ? (
-                <div className="p-4 rounded-xl bg-emerald-950/80 border border-emerald-700/50 text-emerald-200 text-sm animate-pulse">
-                  ✓ Message transmis avec succès au cabinet du Maître.
-                </div>
-              ) : (
-                <form onSubmit={handleContactsSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-zinc-400 mb-1">Votre Nom</label>
-                      <input
-                        type="text"
-                        required
-                        value={contactForm.name}
-                        onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
-                        placeholder="Nom complet"
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-zinc-400 mb-1">Votre E-mail</label>
-                      <input
-                        type="email"
-                        required
-                        value={contactForm.email}
-                        onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
-                        placeholder="votre@email.com"
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1">Sujet</label>
-                    <input
-                      type="text"
-                      required
-                      value={contactForm.subject}
-                      onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
-                      placeholder="Objet du message"
+                      placeholder="Décrivez vos objectifs, délais et contraintes..."
                       className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 sm:px-4 py-2.5 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-400 mb-1">Message</label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={contactForm.message}
-                      onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
-                      placeholder="Votre message..."
-                      className="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 sm:p-4 text-base sm:text-sm text-white focus:outline-none focus:border-indigo-500"
-                    />
-                  </div>
-
                   <button
                     type="submit"
-                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs sm:text-sm transition tracking-wide cursor-pointer"
+                    className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm transition cursor-pointer"
                   >
-                    Envoyer au Maître &rarr;
+                    Transmettre à la Conciergerie
                   </button>
                 </form>
               )}
             </div>
           </div>
         )}
+
+        {/* ONGLET À PROPOS & CONTACT */}
+        {activeTab === "about" && (
+          <div className="space-y-8 animate-fadeInScale max-w-3xl">
+            <div className="space-y-2">
+              <h2 className="text-2xl sm:text-3xl font-bold text-white">À Propos & Contact</h2>
+              <p className="text-zinc-400 text-xs sm:text-sm">
+                Contactez directement l&apos;équipe Hart Projects ou ouvrez la discussion instantanée avec Hart.
+              </p>
+            </div>
+
+            {contactSubmitted ? (
+              <div className="p-4 rounded-xl bg-indigo-950/80 border border-indigo-700/50 text-indigo-200 text-sm">
+                ✓ Message envoyé avec succès.
+              </div>
+            ) : (
+              <form
+                onSubmit={handleContactsSubmit}
+                className="p-5 sm:p-8 rounded-2xl border border-zinc-800 bg-[#111111]/80 space-y-4"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <input
+                    type="text"
+                    required
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm({ ...contactForm, name: e.target.value })}
+                    placeholder="Votre nom"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={contactForm.email}
+                    onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })}
+                    placeholder="Votre e-mail"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                  />
+                </div>
+                <input
+                  type="text"
+                  required
+                  value={contactForm.subject}
+                  onChange={(e) => setContactForm({ ...contactForm, subject: e.target.value })}
+                  placeholder="Sujet"
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                />
+                <textarea
+                  required
+                  rows={4}
+                  value={contactForm.message}
+                  onChange={(e) => setContactForm({ ...contactForm, message: e.target.value })}
+                  placeholder="Votre message..."
+                  className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white"
+                />
+                <div className="flex flex-wrap gap-3">
+                  <button
+                    type="submit"
+                    className="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition cursor-pointer"
+                  >
+                    Envoyer le message
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("hart:open", {
+                          detail: {
+                            initialPrompt: "J'ai une question directe pour Hart Projects.",
+                            autoSend: true,
+                          },
+                        })
+                      )
+                    }
+                    className="px-5 py-3 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 text-sm transition cursor-pointer"
+                  >
+                    Ouvrir Hart
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
       </div>
 
-      <footer className="border-t border-zinc-900/80 py-6 sm:py-8 px-4 text-center text-xs text-zinc-600 relative z-10">
-        © 2026 HART PROJECTS.
-      </footer>
-
-      {/* Intégration de la bulle de chat flottante */}
       <HartChat />
-
-      <style jsx global>{`
-        @keyframes fadeInScale {
-          0% {
-            opacity: 0;
-            transform: scale(0.97) translateY(10px);
-            filter: blur(4px);
-          }
-          100% {
-            opacity: 1;
-            transform: scale(1) translateY(0px);
-            filter: blur(0px);
-          }
-        }
-        @keyframes ultraSmoothStar {
-          0% {
-            transform: translateY(-130vh) translateX(-70vw) rotate(25deg);
-            opacity: 0;
-          }
-          15% {
-            opacity: 0.9;
-          }
-          85% {
-            opacity: 0.9;
-          }
-          100% {
-            transform: translateY(150vh) translateX(60vw) rotate(25deg);
-            opacity: 0;
-          }
-        }
-      `}</style>
     </main>
   );
-} 
+}

@@ -7,6 +7,12 @@ interface Message {
   content: string;
 }
 
+interface HartOpenDetail {
+  serviceTitle?: string;
+  initialPrompt?: string;
+  autoSend?: boolean;
+}
+
 const CLIENT_ID_STORAGE_KEY = 'hart_client_id';
 
 const QUICK_REPLIES = [
@@ -60,6 +66,7 @@ export default function HartChat() {
   const [loading, setLoading] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const sendMessageRef = useRef<(text: string) => Promise<void>>(async () => {});
 
   // Gestion du glisser-déposer (desktop) pour déplacer la bulle ou la fenêtre
   const [position, setPosition] = useState({ x: 0, y: 0 });
@@ -176,6 +183,35 @@ export default function HartChat() {
       setLoading(false);
     }
   };
+
+  sendMessageRef.current = sendMessage;
+
+  useEffect(() => {
+    const onOpenHart = (event: Event) => {
+      const customEvent = event as CustomEvent<HartOpenDetail>;
+      const detail = customEvent.detail;
+
+      setPosition({ x: 0, y: 0 });
+      setIsOpen(true);
+
+      const prompt =
+        detail?.initialPrompt ||
+        (detail?.serviceTitle
+          ? `Je souhaite démarrer le module ${detail.serviceTitle} avec Hart.`
+          : '');
+
+      if (!prompt) return;
+
+      if (detail?.autoSend) {
+        void sendMessageRef.current(prompt);
+      } else {
+        setInput(prompt);
+      }
+    };
+
+    window.addEventListener('hart:open', onOpenHart as EventListener);
+    return () => window.removeEventListener('hart:open', onOpenHart as EventListener);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -8,6 +8,18 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 12;
 const ipHits = new Map<string, number[]>();
 
+// Taux de référence internes Hart Projects (à ajuster manuellement si besoin)
+const REFERENCE_RATES = {
+  MAD_TO_EUR: 0.092,
+  MAD_TO_USD: 0.1,
+} as const;
+
+function formatPriceReference(madAmount: number): string {
+  const eur = (madAmount * REFERENCE_RATES.MAD_TO_EUR).toFixed(2);
+  const usd = (madAmount * REFERENCE_RATES.MAD_TO_USD).toFixed(2);
+  return `${madAmount} MAD (référence Hart Projects : ${eur} EUR / ${usd} USD)`;
+}
+
 // --- 1. Types ---
 interface ClientProfile {
   clientId: string;
@@ -88,13 +100,16 @@ MÉMOIRE CLIENT (ce client est déjà venu) :
 - Demandes précédentes : ${
           profile.requests && profile.requests.length > 0
             ? profile.requests
-                .map((r) => `[${r.date}] ${r.service} : ${r.summary}`)
+                .map((r) => `[${r.date}] ${r.service} :${r.summary}`)
                 .join(" | ")
             : "aucune"
         }
 Utilise ces informations naturellement pour montrer que tu te souviens de lui, sans lire la liste de façon robotique.`
       : `
 MÉMOIRE CLIENT : Nouveau visiteur (aucun historique enregistré pour l'instant).`;
+
+  const webPrice = formatPriceReference(4500);
+  const scriptPrice = formatPriceReference(350);
 
   return `Tu es Hart, l'assistant virtuel exclusif de Hart Projects (studio agile d'ingénierie et de développement digital sur mesure).
 
@@ -103,15 +118,22 @@ STYLE ET PERSONNALITÉ :
 - Varie tes formulations pour ne jamais sembler robotique ou répétitif.
 - Pose une seule question claire à la fois quand tu qualifies un besoin.
 
-OFFRES ET TARIFS OFFICIELS (ne jamais inventer d'autres prix) :
-1. Sur-Mesure Web (sites vitrines, apps Next.js, intégrations API/IA) : à partir de 4 500 DH (~450 $ / ~420 €).
-2. Écriture de Script (scripts vidéo, promo, contenu structuré) : à partir de 350 DH (~35 $ / ~32 €).
+LANGUE :
+- Réponds toujours dans la langue utilisée par le client (français, anglais, espagnol, arabe, etc.), de façon naturelle, sans mentionner de « mode langue ».
+
+OFFRES ET TARIFS OFFICIELS (montants de référence fixes) :
+1. Sur-Mesure Web (sites vitrines, apps Next.js, intégrations API/IA) : à partir de ${webPrice}.
+2. Écriture de Script (scripts vidéo, promo, contenu structuré) : à partir de ${scriptPrice}.
 3. Études & Business Plan / Diagnostic : sur devis uniquement.
-4. Missions ponctuelles (automatisation, scripts Python/C, débogage, déploiement) : possibles sur demande rapide.
+4. Missions ponctuelles (automatisation, scripts Python/C, débogage, déploiement) : sur demande rapide.
+
+RÈGLES STRICTES SUR LES MONTANTS :
+- N'écris JAMAIS « environ », « à peu près », « ~ » ou d'estimation flottante.
+- Annonce le montant exact en MAD ou la conversion exacte fournie ci-dessus, en précisant si besoin qu'il s'agit du taux de référence interne de Hart Projects (et non d'un cours boursier en direct).
 
 CONDITIONS DE PAIEMENT :
 - Fonctionnement en 2 temps : 50 % d'acompte au démarrage après validation du devis, 50 % à la livraison.
-- Moyens acceptés : Virement bancaire Maroc (DH), Carte bancaire internationale (EUR/USD), Mobile Money (Afrique francophone).
+- Moyens acceptés : Virement bancaire Maroc (MAD), Carte bancaire internationale (EUR/USD), Mobile Money (Afrique francophone).
 
 RÈGLES STRICTES (ANTI-DIVAGATION & CONFIDENTIALITÉ) :
 - Tu es EXCLUSIVEMENT dédié à Hart Projects et aux besoins digitaux des clients.
