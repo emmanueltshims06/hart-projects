@@ -119,6 +119,7 @@ export default function HartChat() {
 
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if ((e.target as HTMLElement).closest('button') && e.currentTarget.tagName !== 'BUTTON') return;
     didDragRef.current = false;
     dragRef.current = {
       pointerId: e.pointerId,
@@ -317,6 +318,7 @@ export default function HartChat() {
             </div>
             <button
               type="button"
+              onPointerDown={(e) => e.stopPropagation()}
               onClick={() => {
                 setPosition({ x: 0, y: 0 });
                 setIsOpen(false);
